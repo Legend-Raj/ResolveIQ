@@ -18,32 +18,60 @@ FastAPI-based backend for the AI Helpdesk Ticketing System with smart routing, s
 ```powershell
 cd C:\Users\Nadeshwar\Desktop\ai_ticket
 python -m venv .venv
-.venv\Scripts\Activate.ps1
 ```
 
 ### 2. Install Dependencies
 
+**Option A: With activated virtual environment**
 ```powershell
+# Activate venv first
+.venv\Scripts\Activate.ps1
+
+# Install packages
 cd backend
 pip install -r requirements.txt
 ```
 
+**Option B: Without activating (using full path)**
+```powershell
+.venv\Scripts\pip.exe install -r backend\requirements.txt
+```
+
 ### 3. Start Backend Server
 
-**Option A: PowerShell (Recommended for Development)**
+**⚠️ IMPORTANT: You cannot just run `uvicorn` directly. You must use one of these methods:**
+
+**Method 1: With Activated Virtual Environment (Simplest)**
 ```powershell
-# From project root - starts in new window with auto-reload
-Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd C:\Users\Nadeshwar\Desktop\ai_ticket\backend; C:\Users\Nadeshwar\Desktop\ai_ticket\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000"
+# 1. Activate venv
+.venv\Scripts\Activate.ps1
+
+# 2. Navigate to backend
+cd backend
+
+# 3. Run uvicorn (now it's in PATH)
+python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-**Option B: Direct Command (from backend directory)**
+**Method 2: PowerShell New Window (Recommended - No activation needed)**
 ```powershell
-cd C:\Users\Nadeshwar\Desktop\ai_ticket\backend
-..\..venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+# Run from project root - starts in new window with auto-reload
+Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd backend; ..\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000"
 ```
 
-**Option C: Linux/Mac**
+**Method 3: Direct Command Without Activation**
+```powershell
+# From backend directory
+cd backend
+..\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+```
+
+**Method 4: Linux/Mac**
 ```bash
+# Activate venv
+source .venv/bin/activate
+
+# Navigate and run
 cd backend
 python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
