@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+scikit-learn
+sqlmodel
+httpx
+python-jose[cryptography]
+passlib[bcrypt]
+sentence-transformers
+numpy

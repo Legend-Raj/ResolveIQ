@@ -1,0 +1,112 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Agent Dashboard</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div style="max-width:900px;margin:0 auto">
+      <h2>Agent Dashboard</h2>
+      <div>
+        <label>Agent name: <input id="agent" value="agent_john" /></label>
+        <label style="margin-left:8px">Password: <input id="password" type="password" value="password" /></label>
+        <button id="login">Login</button>
+        <button id="logout">Logout</button>
+      </div>
+      <div>
+        <button id="refresh">Refresh tickets</button>
+      </div>
+      <div id="tickets" class="ticket-list"></div>
+    </div>
+
+    <script>
+      const apiBase = 'http://127.0.0.1:8000';
+      const ticketsDiv = document.getElementById('tickets');
+      const loginBtn = document.getElementById('login');
+      const logoutBtn = document.getElementById('logout');
+
+      function saveToken(token, username){
+        localStorage.setItem('access_token', token);
+        localStorage.setItem('username', username);
+      }
+      function clearToken(){ localStorage.removeItem('access_token'); localStorage.removeItem('username'); }
+
+      loginBtn.addEventListener('click', async ()=>{
+        const username = document.getElementById('agent').value;
+        const password = document.getElementById('password').value;
+        try{
+          const r = await fetch(apiBase + '/login', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({username, password})});
+          if(!r.ok){ alert('Login failed'); return; }
+          const js = await r.json(); saveToken(js.access_token, username); alert('Logged in');
+        }catch(e){ alert('Login error: '+e.message) }
+      });
+      logoutBtn.addEventListener('click', ()=>{ clearToken(); alert('Logged out'); });
+
+      async function loadTickets(){
+        ticketsDiv.innerHTML = 'Loading...';
+        const token = localStorage.getItem('access_token');
+        const headers = token ? {'Authorization':'Bearer '+token} : {};
+        const res = await fetch(apiBase + '/tickets', {headers});
+        const list = await res.json();
+        ticketsDiv.innerHTML = '';
+        list.reverse().forEach(t => {
+          const el = document.createElement('div');
+          el.className = 'ticket';
+          el.innerHTML = `<strong>Ticket ${t.id}</strong> - <span class="small">${t.status} - ${t.severity || 'n/a'}</span>`;
+          el.innerHTML += `<div class="small">Reporter: ${t.reporter}</div>`;
+          el.innerHTML += `<div>${t.message}</div>`;
+          el.innerHTML += `<div style="margin-top:8px"><button data-id="${t.id}" class="view">Open</button></div>`;
+          ticketsDiv.appendChild(el);
+        });
+      }
+
+      ticketsDiv.addEventListener('click', async (ev)=>{
+        const b = ev.target.closest('button.view');
+        if(!b) return;
+        const tid = b.dataset.id;
+        // open details modal (simple)
+        const w = window.open('', '_blank', 'width=700,height=600');
+        w.document.write(`<html><head><title>Ticket ${tid}</title><link rel="stylesheet" href="style.css"></head><body><h3>Ticket ${tid}</h3><div id="content">Loading...</div></body></html>`);
+  // fetch ticket and messages (include auth)
+  const token = localStorage.getItem('access_token');
+  const headers = token ? {'Authorization':'Bearer '+token} : {};
+  const ticketRes = await fetch(apiBase + '/tickets/' + tid, {headers});
+  const ticket = await ticketRes.json();
+  const msgsRes = await fetch(apiBase + '/tickets/' + tid + '/messages', {headers});
+  const msgs = await msgsRes.json();
+        const content = w.document.getElementById('content');
+        content.innerHTML = `<div><strong>Reporter:</strong> ${ticket.reporter}</div><div><strong>Status:</strong> ${ticket.status}</div><div style="margin-top:8px"><strong>Messages</strong></div>`;
+        msgs.forEach(m => {
+          const d = w.document.createElement('div');
+          d.className = 'msg ' + (m.sender.startsWith('agent') ? 'agent' : 'user');
+          d.textContent = `${m.sender}: ${m.message}`;
+          content.appendChild(d);
+        });
+
+        // add reply form
+        const form = w.document.createElement('div');
+        form.innerHTML = `<div style="margin-top:12px"><input id="reply" style="width:70%" placeholder="Type reply..." /><button id="send">Send</button> <button id="resolve">Resolve</button></div>`;
+        content.appendChild(form);
+        w.document.getElementById('send').addEventListener('click', async ()=>{
+          const sender = document.getElementById('agent').value || 'agent';
+          const message = w.document.getElementById('reply').value;
+          if(!message) return;
+          await fetch(apiBase + `/tickets/${tid}/messages`, {method:'POST', headers:{'Content-Type':'application/json', 'Authorization': 'Bearer '+token}, body: JSON.stringify({message})});
+          // append locally
+          const d = w.document.createElement('div'); d.className='msg agent'; d.textContent = sender+': '+message; content.appendChild(d);
+          w.document.getElementById('reply').value='';
+        });
+        w.document.getElementById('resolve').addEventListener('click', async ()=>{
+          await fetch(apiBase + `/tickets/${tid}`, {method:'PATCH', headers:{'Content-Type':'application/json', 'Authorization': 'Bearer '+token}, body: JSON.stringify({status:'resolved'})});
+          alert('Marked resolved');
+          w.close();
+        });
+      });
+
+      document.getElementById('refresh').addEventListener('click', loadTickets);
+      loadTickets();
+    </script>
+  </body>
+  </html>

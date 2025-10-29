@@ -1,0 +1,9 @@
+body { font-family: Arial, Helvetica, sans-serif; margin: 20px; }
+.chat { max-width: 640px; margin: 0 auto; border: 1px solid #ddd; padding: 12px; border-radius: 8px; }
+.messages { height: 300px; overflow-y: auto; border: 1px solid #eee; padding: 8px; margin-bottom: 8px; background: #fafafa; }
+.msg { margin: 6px 0; }
+.msg.user { text-align: right; }
+.msg.agent { text-align: left; color: #0b79d0; }
+.ticket-list { max-width: 860px; margin: 0 auto; }
+.ticket { border: 1px solid #ddd; padding: 8px; margin-bottom: 8px; border-radius: 6px; }
+.small { font-size: 0.9rem; color: #555 }

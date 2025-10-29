@@ -1,0 +1,20 @@
+[
+  {
+    "id": "kb_1",
+    "title": "Password Reset",
+    "content": "To reset your password, go to the Self Service Portal -> Reset Password. If you cannot access the portal, choose 'Forgot Password' on the login screen. If MFA is enabled follow the prompts to verify identity.",
+    "tags": ["password", "auth", "mfa"]
+  },
+  {
+    "id": "kb_2",
+    "title": "VPN Access",
+    "content": "To request VPN access, open the VPN request form and provide your justification and manager approval. For immediate troubleshooting: ensure the VPN client is up-to-date and reboot your machine.",
+    "tags": ["vpn", "network"]
+  },
+  {
+    "id": "kb_3",
+    "title": "Email Not Syncing",
+    "content": "If email is not syncing, check your network, ensure credentials are correct, and remove & re-add the email account. If issues persist, provide logs and reach out to the mail team.",
+    "tags": ["email", "exchange"]
+  }
+]

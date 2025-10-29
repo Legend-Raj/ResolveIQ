@@ -1,0 +1,45 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Your Ticket</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div style="max-width:700px;margin:0 auto">
+      <h3 id="title">Ticket</h3>
+      <div id="content">Loading...</div>
+    </div>
+
+    <script>
+      const apiBase = 'http://127.0.0.1:8000';
+      const params = new URLSearchParams(window.location.search);
+      const tid = params.get('ticket');
+      const content = document.getElementById('content');
+
+      async function load(){
+        const token = localStorage.getItem('access_token');
+        if(!token){ content.innerHTML = 'Please login first (close and login)'; return; }
+        const r1 = await fetch(apiBase + '/tickets/' + tid, {headers:{'Authorization':'Bearer '+token}});
+        if(!r1.ok){ content.innerHTML = 'Error loading ticket'; return; }
+        const ticket = await r1.json();
+        const r2 = await fetch(apiBase + '/tickets/' + tid + '/messages', {headers:{'Authorization':'Bearer '+token}});
+        const msgs = await r2.json();
+        content.innerHTML = `<div><strong>Reporter:</strong> ${ticket.reporter}</div><div><strong>Status:</strong> ${ticket.status}</div><div style="margin-top:8px"><strong>Messages</strong></div>`;
+        msgs.forEach(m=>{ const d = document.createElement('div'); d.className='msg ' + (m.sender.startsWith('agent') ? 'agent':'user'); d.textContent = `${m.sender}: ${m.message}`; content.appendChild(d); });
+
+        const form = document.createElement('div');
+        form.innerHTML = `<div style="margin-top:12px"><input id="reply" style="width:70%" placeholder="Type reply..." /><button id="send">Send</button></div>`;
+        content.appendChild(form);
+        document.getElementById('send').addEventListener('click', async ()=>{
+          const msg = document.getElementById('reply').value; if(!msg) return;
+          await fetch(apiBase + `/tickets/${tid}/messages`, {method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+token}, body: JSON.stringify({message: msg})});
+          const d = document.createElement('div'); d.className='msg user'; d.textContent = localStorage.getItem('username')+': '+msg; content.appendChild(d);
+          document.getElementById('reply').value='';
+        });
+      }
+      load();
+    </script>
+  </body>
+  </html>
