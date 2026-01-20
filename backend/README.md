@@ -1,193 +1,351 @@
-# AI Helpdesk Backend
+# 🎯 ResolveIQ Backend
 
-FastAPI-based backend for the AI Helpdesk Ticketing System with smart routing, spam detection, and LLM integration.
+**FastAPI-based backend for ResolveIQ with intelligent routing, spam detection, and AI integration**
 
-## Features
+**Author**: Legend-Raj | [GitHub](https://github.com/Legend-Raj)
 
-- **AI Chat Endpoint**: Resolves issues using Knowledge Base + LLM (Flan-T5)
-- **Smart Routing**: Automatically assigns tickets to specialized agents
-- **Spam Detection**: Filters spam messages automatically
-- **JWT Authentication**: Secure role-based access control
-- **SQLite Database**: Tickets, messages, and users
-- **REST API**: Full CRUD operations for tickets
+---
 
-## Setup
+## 🌟 Features
 
-### 1. Create Virtual Environment (from project root)
+- **🤖 AI Chat Endpoint**: Resolves issues using Knowledge Base + LLM
+- **🎯 Smart Routing**: Automatically assigns tickets to specialized agents with workload balancing
+- **🛡️ Spam Detection**: Multi-heuristic spam filtering
+- **🔐 JWT Authentication**: Secure role-based access control
+- **💾 Database**: SQLite (dev) / PostgreSQL (production)
+- **📊 Analytics**: Comprehensive ticket metrics and reporting
+- **🔄 REST API**: Full CRUD operations for tickets
 
-```powershell
-cd C:\Users\Nadeshwar\Desktop\ai_ticket
+---
+
+## 🚀 Quick Start
+
+### 1. Create Virtual Environment
+
+```bash
+# From project root
 python -m venv .venv
 ```
 
-### 2. Install Dependencies
+### 2. Activate Virtual Environment
 
-**Option A: With activated virtual environment**
+**Windows (PowerShell):**
 ```powershell
-# Activate venv first
 .venv\Scripts\Activate.ps1
+```
 
-# Install packages
+**Linux/Mac:**
+```bash
+source .venv/bin/activate
+```
+
+### 3. Install Dependencies
+
+```bash
 cd backend
 pip install -r requirements.txt
 ```
 
-**Option B: Without activating (using full path)**
-```powershell
-.venv\Scripts\pip.exe install -r backend\requirements.txt
-```
+### 4. Configure Environment Variables
 
-### 3. Start Backend Server
-
-**⚠️ IMPORTANT: You cannot just run `uvicorn` directly. You must use one of these methods:**
-
-**Method 1: With Activated Virtual Environment (Simplest)**
-```powershell
-# 1. Activate venv
-.venv\Scripts\Activate.ps1
-
-# 2. Navigate to backend
-cd backend
-
-# 3. Run uvicorn (now it's in PATH)
-python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
-```
-
-**Method 2: PowerShell New Window (Recommended - No activation needed)**
-```powershell
-# Run from project root - starts in new window with auto-reload
-Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd backend; ..\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000"
-```
-
-**Method 3: Direct Command Without Activation**
-```powershell
-# From backend directory
-cd backend
-..\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
-```
-
-**Method 4: Linux/Mac**
 ```bash
-# Activate venv
-source .venv/bin/activate
+# Copy example env file
+cp .env.example .env
 
-# Navigate and run
-cd backend
-python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+# Edit .env and set your SECRET_KEY
+# Generate with: python -c "import secrets; print(secrets.token_hex(32))"
 ```
 
-Server will start at: **http://127.0.0.1:8000**
+### 5. Start Backend Server
 
-API Documentation: **http://127.0.0.1:8000/docs**
+```bash
+# Make sure you're in backend directory
+uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+```
 
-## API Endpoints
+**Alternative (from project root):**
+```bash
+python -m uvicorn backend.app.main:app --reload --host 127.0.0.1 --port 8000
+```
+
+**Server will start at:** http://127.0.0.1:8000  
+**API Documentation:** http://127.0.0.1:8000/docs
+
+---
+
+## 📡 API Endpoints
 
 ### Authentication
-- `POST /login` - Login with username/password, returns JWT token + role
+- `POST /api/login` - Login with username/password, returns JWT token + role
 
 ### Chat
-- `POST /chat` - Send message to AI chatbot
-  - Auto-resolves from KB
+- `POST /api/chat` - Send message to AI chatbot
+  - Auto-resolves from Knowledge Base
   - Detects spam
   - Creates tickets with smart routing
 
 ### Tickets
-- `GET /tickets` - List tickets with filters
+- `GET /api/tickets` - List tickets with filters
   - Query params: `status`, `assignee`, `is_spam`, `my_tickets`
-- `GET /tickets/{id}` - Get ticket details
-- `PATCH /tickets/{id}` - Update ticket status/assignee
-- `GET /tickets/{id}/messages` - Get ticket conversation
-- `POST /tickets/{id}/messages` - Add message to ticket
+- `GET /api/tickets/{id}` - Get ticket details
+- `PATCH /api/tickets/{id}` - Update ticket
+- `GET /api/tickets/{id}/messages` - Get ticket conversation
+- `POST /api/tickets/{id}/messages` - Add message to ticket
 
-## Database Schema
+### Analytics (Agent Only)
+- `GET /api/analytics/dashboard` - Comprehensive metrics
+- `GET /api/analytics/volume` - Ticket volume statistics
+- `GET /api/analytics/agent-performance` - Agent performance metrics
+- `GET /api/analytics/trends` - Ticket trends over time
+
+### Agent Workload
+- `GET /api/agents/workload` - Current workload for all agents
+
+### Health Check
+- `GET /health` - System health status
+
+---
+
+## 💾 Database Schema
 
 ### User
-- `username` (PK)
-- `hashed_password`
-- `role` (employee | agent | admin)
-- `domain` (IT | Network | Hardware | Software)
+```python
+username: str (PK)
+hashed_password: str
+role: str (employee | agent | admin)
+full_name: Optional[str]
+domain: Optional[str] (IT | Network | Hardware | Software)
+```
 
 ### Ticket
-- `id` (PK)
-- `reporter`
-- `message`
-- `status` (open | pending | solved | closed | spam)
-- `category`
-- `severity`
-- `assignee`
-- `is_spam`
-- `created_at`, `updated_at`
+```python
+id: int (PK)
+reporter: str
+message: str
+status: str (open | in_progress | pending | resolved | closed | spam)
+category: Optional[str]
+severity: Optional[str] (low | medium | high | critical)
+priority_score: Optional[float]
+assignee: Optional[str]
+is_spam: bool
+created_at: datetime
+updated_at: Optional[datetime]
+```
 
 ### TicketMessage
-- `id` (PK)
-- `ticket_id` (FK)
-- `sender`
-- `message`
-- `created_at`
+```python
+id: int (PK)
+ticket_id: int (FK)
+sender: str
+message: str
+created_at: datetime
+```
 
-## Seeded Agents
+---
 
-Default credentials (all use password: `password`):
+## 👥 Default Users
 
-- **employee_1** - Regular employee
-- **agent_john** - General agent
-- **agent_it** - IT specialist (passwords, email, servers)
-- **agent_network** - Network specialist (wifi, VPN, network)
-- **agent_hardware** - Hardware specialist (laptops, printers)
-- **agent_software** - Software specialist (apps, installs)
+All users have password: `password`
 
-## Knowledge Base
+**Employees:**
+- `employee_1` - Alice Johnson
+- `employee_2` - Bob Smith
 
-Located in `app/kb.json`. Contains solutions for:
-- Password Reset
-- VPN Access
-- Email Not Syncing
+**Agents:**
+- `agent_john` - General agent
+- `agent_it` - IT specialist (passwords, email, servers)
+- `agent_network` - Network specialist (WiFi, VPN, connectivity)
+- `agent_hardware` - Hardware specialist (laptops, printers, devices)
+- `agent_software` - Software specialist (applications, installs)
 
-Add more entries:
+---
+
+## 📚 Knowledge Base
+
+Located in `app/kb.json` - Contains 12 comprehensive support articles.
+
+**Add new entries:**
 ```json
 {
-  "id": "kb_4",
-  "title": "New Issue Title",
-  "content": "Solution steps...",
+  "id": "kb_new",
+  "title": "Issue Title",
+  "content": "Resolution steps...",
   "tags": ["tag1", "tag2"]
 }
 ```
 
-## LLM Integration
+---
 
-Uses Hugging Face Flan-T5-small (lazy loaded):
-- Runs locally on CPU
-- Falls back to ticket creation if unavailable
+## 🤖 AI/ML Components
+
+### 1. Knowledge Base Search
+- **Embeddings**: sentence-transformers (all-MiniLM-L6-v2)
+- **Fallback**: TF-IDF for lightweight deployment
+- **Threshold**: 0.65 similarity score
+
+### 2. Ticket Classification
+- **Categories**: IT, Network, Hardware, Software
+- **Severity Detection**: low, medium, high, critical
+- **Priority Scoring**: 0-100 based on multiple factors
+
+### 3. Spam Detection
+- 6 heuristic methods
+- Keyword matching
+- Capitalization analysis
+- Pattern detection
+
+### 4. Smart Routing
+- Domain-based assignment
+- Workload balancing
+- Priority-aware distribution
+
+### 5. LLM Integration (Optional)
+- Model: Flan-T5-small (Hugging Face)
+- Lazy loaded
+- Runs on CPU
 - Configured in `app/llm.py`
 
-## Testing
+---
+
+## 🧪 Testing
 
 Run integration tests:
-```powershell
+```bash
 cd backend
-..\..venv\Scripts\python.exe test_client.py
+python test_client.py
 ```
 
-## Configuration
+---
 
-Edit `app/main.py`:
+## ⚙️ Configuration
+
+### Environment Variables
+
+See `.env.example` for all available options.
+
+**Critical settings:**
 - `SECRET_KEY` - JWT secret (use env variable in production!)
-- `THRESHOLD` - KB similarity threshold (default: 0.65)
-- `CORS` - Allowed origins
+- `DATABASE_URL` - Database connection string
+- `CORS_ORIGINS` - Allowed frontend origins
 
-## CORS Settings
+### CORS Settings
 
 Currently allows:
-- `http://localhost:3000` (python http.server)
-- `http://localhost:5173-5175` (Vite dev server)
-- `http://127.0.0.1:3000`, `http://127.0.0.1:5173-5175`
+- `http://localhost:5173` (Vite dev server)
+- `http://127.0.0.1:5173`
 
-## Production Notes
+Add more origins in `.env` file.
 
-Before deploying:
-1. Move `SECRET_KEY` to environment variable
-2. Use PostgreSQL instead of SQLite
-3. Enable HTTPS
-4. Use bcrypt/Argon2 for password hashing
-5. Add rate limiting
-6. Deploy LLM to GPU server (optional)
+---
+
+## 📦 Project Structure
+
+```
+backend/
+├── app/
+│   ├── services/           # Business logic modules
+│   │   ├── spam_detector.py
+│   │   ├── ticket_classifier.py
+│   │   ├── knowledge_base.py
+│   │   ├── ticket_router.py
+│   │   └── analytics.py
+│   ├── main.py            # FastAPI app & routes
+│   ├── models.py          # Database models
+│   ├── auth.py            # Authentication
+│   ├── config.py          # Configuration
+│   ├── database.py        # DB connection
+│   ├── llm.py             # LLM integration
+│   └── kb.json            # Knowledge base
+├── .env.example           # Environment template
+├── requirements.txt       # Dependencies
+├── test_client.py         # Integration tests
+└── README.md             # This file
+```
+
+---
+
+## 🚀 Production Deployment
+
+### Before deploying:
+
+1. **Security:**
+   - [ ] Change `SECRET_KEY` to environment variable
+   - [ ] Use bcrypt/Argon2 for password hashing
+   - [ ] Enable HTTPS
+   - [ ] Add rate limiting
+   - [ ] Configure proper CORS
+
+2. **Database:**
+   - [ ] Migrate to PostgreSQL
+   - [ ] Set up connection pooling
+   - [ ] Configure backups
+   - [ ] Add database migrations
+
+3. **Performance:**
+   - [ ] Use production ASGI server (gunicorn + uvicorn workers)
+   - [ ] Set up caching (Redis)
+   - [ ] Configure logging
+   - [ ] Add monitoring (Sentry, etc.)
+
+4. **LLM:**
+   - [ ] Deploy to GPU server (optional)
+   - [ ] Use larger models if needed
+   - [ ] Add model caching
+
+### Example Production Command:
+
+```bash
+gunicorn app.main:app -w 4 -k uvicorn.workers.UvicornWorker --bind 0.0.0.0:8000
+```
+
+---
+
+## 🐛 Troubleshooting
+
+### Port Already in Use
+```bash
+# Windows
+netstat -ano | findstr :8000
+taskkill /PID <pid> /F
+
+# Linux/Mac
+lsof -ti:8000 | xargs kill -9
+```
+
+### Module Not Found
+```bash
+# Make sure virtual environment is activated
+# Reinstall dependencies
+pip install -r requirements.txt
+```
+
+### Database Locked
+- Close any SQLite browser tools
+- Restart the backend server
+
+---
+
+## 📖 Documentation
+
+- **Main README**: Project overview
+- **ARCHITECTURE.md**: Technical architecture details
+- **DEVELOPMENT.md**: Developer guide
+- **API Docs**: http://127.0.0.1:8000/docs (when server is running)
+
+---
+
+## 📝 License
+
+MIT License - See LICENSE file in project root
+
+---
+
+<div align="center">
+
+**🎯 ResolveIQ Backend**
+
+*Developed by Legend-Raj*
+
+🔗 [GitHub](https://github.com/Legend-Raj) | 📧 [Project Repository](https://github.com/Legend-Raj/ResolveIQ)
+
+</div>

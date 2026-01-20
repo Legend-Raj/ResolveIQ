@@ -1,9 +1,25 @@
-fastapi
-uvicorn[standard]
-scikit-learn
-sqlmodel
-httpx
-python-jose[cryptography]
-passlib[bcrypt]
-sentence-transformers
-numpy
+# Core Framework
+fastapi>=0.100.0
+uvicorn[standard]>=0.23.0
+
+# Database
+sqlmodel>=0.0.8
+
+# Authentication
+python-jose[cryptography]>=3.3.0
+passlib[bcrypt]>=1.7.4
+
+# HTTP Client (for testing)
+httpx>=0.24.0
+
+# AI/ML - Core
+numpy>=1.24.0
+scikit-learn>=1.3.0
+
+# AI/ML - Optional (Embeddings)
+sentence-transformers>=2.2.0
+
+# AI/ML - Optional (LLM)
+# Uncomment to enable LLM generation
+# transformers>=4.30.0
+# torch>=2.0.0

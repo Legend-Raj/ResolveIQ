@@ -57,20 +57,20 @@ Prerequisite: Python 3.10+ and a virtual environment (a venv has already been co
 1) Install dependencies (from backend directory):
 
 ```bash
-cd c:/Users/Nadeshwar/Desktop/ai_ticket/backend
-C:/Users/Nadeshwar/Desktop/ai_ticket/.venv/Scripts/python.exe -m pip install -r requirements.txt
+cd c:/Users/Legend-Raj/Desktop/ai_ticket/backend
+C:/Users/Legend-Raj/Desktop/ai_ticket/.venv/Scripts/python.exe -m pip install -r requirements.txt
 ```
 
 2) Start the backend API (FastAPI/uvicorn):
 
 ```bash
-C:/Users/Nadeshwar/Desktop/ai_ticket/.venv/Scripts/python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+C:/Users/Legend-Raj/Desktop/ai_ticket/.venv/Scripts/python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
 3) Serve the static frontend (from `frontend/` at the repository root) on port 3000 so CORS is allowed:
 
 ```bash
-cd c:/Users/Nadeshwar/Desktop/ai_ticket/frontend
+cd c:/Users/Legend-Raj/Desktop/ai_ticket/frontend
 python -m http.server 3000
 ```
 
@@ -84,7 +84,7 @@ How to run automated tests
 There's a small test harness that uses FastAPI's TestClient and performs a login and full flow:
 
 ```bash
-C:/Users/Nadeshwar/Desktop/ai_ticket/.venv/Scripts/python.exe C:/Users/Nadeshwar/Desktop/ai_ticket/backend/test_client.py
+C:/Users/Legend-Raj/Desktop/ai_ticket/.venv/Scripts/python.exe C:/Users/Legend-Raj/Desktop/ai_ticket/backend/test_client.py
 ```
 
 This script creates tickets and simulates an agent replying and resolving them.
@@ -143,7 +143,7 @@ Optional local LLM (Flan-T5) support
 
 ```bash
 # from backend directory
-C:/Users/Nadeshwar/Desktop/ai_ticket/.venv/Scripts/python.exe -m pip install transformers torch --upgrade
+C:/Users/Legend-Raj/Desktop/ai_ticket/.venv/Scripts/python.exe -m pip install transformers torch --upgrade
 ```
 
 - The module `backend/app/llm.py` implements a lazy loader and `generate_llm_response(prompt)` helper. The main `/chat` handler will use the model if available and will fall back to the TF-IDF behavior if loading/generation fails.

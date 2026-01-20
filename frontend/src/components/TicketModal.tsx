@@ -1,83 +1,240 @@
-import React, { useEffect, useState } from 'react'
+/**
+ * Ticket Modal Component
+ * 
+ * Displays full ticket details with message thread and actions
+ * Allows agents to update status and reply to tickets
+ * 
+ * @author Legend-Raj
+ * @github https://github.com/Legend-Raj
+ * @project ResolveIQ - AI-Powered Helpdesk System
+ */
 
-type Message = {
-  id?: number
-  ticket_id?: number
-  sender: string
-  message: string
-  created_at?: string
+import React, { useEffect, useState } from 'react';
+import { api } from '../api';
+import type { Ticket, TicketMessage } from '../types';
+import { formatDate, getStatusColor, getSeverityColor, getUserInitials, getCategoryIcon } from '../utils';
+
+interface TicketModalProps {
+  ticketId: number;
+  onClose: () => void;
 }
 
-type Props = {
-  ticketId: number
-  onClose: () => void
-}
+export default function TicketModal({ ticketId, onClose }: TicketModalProps) {
+  const [ticket, setTicket] = useState<Ticket | null>(null);
+  const [messages, setMessages] = useState<TicketMessage[]>([]);
+  const [newMessage, setNewMessage] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [sending, setSending] = useState(false);
 
-export default function TicketModal({ ticketId, onClose }: Props) {
-  const [ticket, setTicket] = useState<any>(null)
-  const [messages, setMessages] = useState<Message[]>([])
-  const [text, setText] = useState('')
+  useEffect(() => {
+    loadTicketData();
+  }, [ticketId]);
 
-  useEffect(() => { load(); }, [])
-
-  async function load() {
+  async function loadTicketData() {
+    setLoading(true);
     try {
-      const token = localStorage.getItem('access_token')
-      const headers: Record<string,string> = { 'Content-Type': 'application/json' }
-      if (token) headers['Authorization'] = 'Bearer ' + token
-      const r1 = await fetch(`http://127.0.0.1:8000/tickets/${ticketId}`, { headers })
-      setTicket(await r1.json())
-      const r2 = await fetch(`http://127.0.0.1:8000/tickets/${ticketId}/messages`, { headers })
-      setMessages(await r2.json())
-    } catch (e) { console.error(e) }
+      const [ticketData, messagesData] = await Promise.all([
+        api.getTicket(ticketId),
+        api.getTicketMessages(ticketId)
+      ]);
+      setTicket(ticketData);
+      setMessages(messagesData);
+    } catch (error) {
+      console.error('Failed to load ticket:', error);
+    } finally {
+      setLoading(false);
+    }
   }
 
-  async function sendMessage() {
-    if (!text) return
+  async function handleSendMessage() {
+    if (!newMessage.trim() || sending) return;
+
+    setSending(true);
     try {
-      const token = localStorage.getItem('access_token')
-      const headers: Record<string,string> = { 'Content-Type': 'application/json' }
-      if (token) headers['Authorization'] = 'Bearer ' + token
-      await fetch(`http://127.0.0.1:8000/tickets/${ticketId}/messages`, { method: 'POST', headers, body: JSON.stringify({ message: text }) })
-      setMessages(prev => [...prev, { sender: localStorage.getItem('username') || 'agent', message: text }])
-      setText('')
-    } catch (e) { console.error(e) }
+      await api.addTicketMessage(ticketId, newMessage);
+      setNewMessage('');
+      await loadTicketData();
+    } catch (error) {
+      console.error('Failed to send message:', error);
+      alert('Failed to send message');
+    } finally {
+      setSending(false);
+    }
   }
 
-  async function resolveTicket() {
+  async function handleStatusChange(newStatus: string) {
+    if (!ticket) return;
+
     try {
-      const token = localStorage.getItem('access_token')
-      const headers: Record<string,string> = { 'Content-Type': 'application/json' }
-      if (token) headers['Authorization'] = 'Bearer ' + token
-      await fetch(`http://127.0.0.1:8000/tickets/${ticketId}`, { method: 'PATCH', headers, body: JSON.stringify({ status: 'resolved' }) })
-      onClose()
-    } catch (e) { console.error(e) }
+      await api.updateTicket(ticketId, { status: newStatus });
+      await loadTicketData();
+    } catch (error) {
+      console.error('Failed to update status:', error);
+      alert('Failed to update status');
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="modal-overlay" onClick={onClose}>
+        <div className="modal-content modal-loading" onClick={(e) => e.stopPropagation()}>
+          <div className="spinner"></div>
+          <p>Loading ticket...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!ticket) {
+    return (
+      <div className="modal-overlay" onClick={onClose}>
+        <div className="modal-content modal-error" onClick={(e) => e.stopPropagation()}>
+          <p>Failed to load ticket</p>
+          <button onClick={onClose} className="btn">Close</button>
+        </div>
+      </div>
+    );
   }
 
   return (
-    <div className="modal-backdrop show">
-      <div className="modal ticket-modal">
-        <div className="modal-head">
-          <h3>Ticket {ticketId}</h3>
-          <div><strong>Reporter:</strong> {ticket?.reporter}</div>
-          <div><strong>Status:</strong> {ticket?.status}</div>
+    <div className="modal-overlay" onClick={onClose}>
+      <div className="modal-content ticket-modal" onClick={(e) => e.stopPropagation()}>
+        {/* Modal Header */}
+        <div className="modal-header">
+          <div className="header-left">
+            <h2>
+              {getCategoryIcon(ticket.category)} Ticket #{ticket.id}
+            </h2>
+            <div className="ticket-badges">
+              <span className={`status-badge ${getStatusColor(ticket.status)}`}>
+                {ticket.status.replace('_', ' ')}
+              </span>
+              {ticket.severity && (
+                <span className={`severity-badge ${getSeverityColor(ticket.severity)}`}>
+                  {ticket.severity}
+                </span>
+              )}
+              {ticket.category && (
+                <span className="category-badge">{ticket.category}</span>
+              )}
+            </div>
+          </div>
+          <button onClick={onClose} className="btn-close">✕</button>
         </div>
-        <div className="modal-body">
-          <div className="messages">
-            {messages.map((m, i) => (
-              <div key={i} className={`msg ${m.sender && m.sender.startsWith('agent') ? 'agent' : 'user'}`}>
-                <strong>{m.sender}:</strong> {m.message}
+
+        {/* Ticket Info */}
+        <div className="ticket-info">
+          <div className="info-row">
+            <div className="info-item">
+              <span className="info-label">Reporter:</span>
+              <span className="info-value">
+                <span className="user-avatar-small">{getUserInitials(ticket.reporter)}</span>
+                {ticket.reporter}
+              </span>
+            </div>
+            
+            {ticket.assignee && (
+              <div className="info-item">
+                <span className="info-label">Assigned to:</span>
+                <span className="info-value">
+                  <span className="user-avatar-small">{getUserInitials(ticket.assignee)}</span>
+                  {ticket.assignee}
+                </span>
+              </div>
+            )}
+          </div>
+
+          <div className="info-row">
+            <div className="info-item">
+              <span className="info-label">Created:</span>
+              <span className="info-value">{formatDate(ticket.created_at)}</span>
+            </div>
+            
+            {ticket.updated_at && (
+              <div className="info-item">
+                <span className="info-label">Updated:</span>
+                <span className="info-value">{formatDate(ticket.updated_at)}</span>
+              </div>
+            )}
+          </div>
+
+          {ticket.priority_score && (
+            <div className="info-row">
+              <div className="info-item">
+                <span className="info-label">Priority Score:</span>
+                <span className="info-value">
+                  <span className="priority-score">{ticket.priority_score.toFixed(1)}/100</span>
+                </span>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Status Actions */}
+        <div className="ticket-actions">
+          <span className="actions-label">Change Status:</span>
+          <div className="status-buttons">
+            {['open', 'in_progress', 'pending', 'resolved', 'closed'].map(status => (
+              <button
+                key={status}
+                className={`btn-status ${ticket.status === status ? 'active' : ''}`}
+                onClick={() => handleStatusChange(status)}
+                disabled={ticket.status === status}
+              >
+                {status.replace('_', ' ')}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Messages Thread */}
+        <div className="messages-section">
+          <h3>Conversation</h3>
+          <div className="messages-list">
+            {messages.map((msg) => (
+              <div 
+                key={msg.id} 
+                className={`message ${msg.sender === ticket.reporter ? 'message-user' : 'message-agent'}`}
+              >
+                <div className="message-header">
+                  <span className="message-sender">
+                    <span className="sender-avatar">{getUserInitials(msg.sender)}</span>
+                    {msg.sender}
+                  </span>
+                  <span className="message-time">{formatDate(msg.created_at)}</span>
+                </div>
+                <div className="message-content">{msg.message}</div>
               </div>
             ))}
           </div>
         </div>
-        <div className="modal-actions">
-          <input value={text} onChange={e => setText(e.target.value)} placeholder="Type reply..." />
-          <button className="btn" onClick={sendMessage}>Send</button>
-          <button className="btn secondary" onClick={resolveTicket}>Resolve</button>
-          <button className="btn" onClick={onClose}>Close</button>
+
+        {/* Reply Box */}
+        <div className="reply-section">
+          <textarea
+            className="reply-input"
+            placeholder="Type your reply..."
+            value={newMessage}
+            onChange={(e) => setNewMessage(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && e.ctrlKey) {
+                handleSendMessage();
+              }
+            }}
+            rows={3}
+          />
+          <div className="reply-actions">
+            <span className="reply-hint">Ctrl+Enter to send</span>
+            <button 
+              onClick={handleSendMessage}
+              className="btn btn-primary"
+              disabled={!newMessage.trim() || sending}
+            >
+              {sending ? 'Sending...' : '📤 Send Reply'}
+            </button>
+          </div>
         </div>
       </div>
     </div>
-  )
+  );
 }

@@ -1,93 +1,73 @@
-import React, { useEffect, useState } from 'react'
+/**
+ * Agent Dashboard Component
+ * 
+ * Main dashboard for agents to view and manage tickets
+ * Features: ticket list, filtering, analytics, ticket details modal
+ * 
+ * @author Legend-Raj
+ * @github https://github.com/Legend-Raj
+ * @project ResolveIQ - AI-Powered Helpdesk System
+ */
 
-type Ticket = {
-  id: number
-  reporter?: string
-  message?: string
-  status?: string
-  assignee?: string | null
-  created_at?: string
-  updated_at?: string
-}
+import React, { useEffect, useState } from 'react';
+import { api } from '../api';
+import type { Ticket } from '../types';
+import { formatRelativeTime, getStatusColor, getSeverityColor, getUserInitials, truncate, getCategoryIcon } from '../utils';
+import TicketModal from './TicketModal';
+import AnalyticsDashboard from './AnalyticsDashboard';
 
-import TicketModal from './TicketModal'
+type ViewMode = 'tickets' | 'analytics';
+type FilterType = 'all' | 'unassigned' | 'my-tickets' | 'open' | 'in_progress' | 'pending' | 'resolved' | 'closed' | 'spam';
 
 export default function AgentDashboard() {
-  const [tickets, setTickets] = useState<Ticket[]>([])
-  const [loading, setLoading] = useState(false)
-  const [selected, setSelected] = useState<number | null>(null)
-  const [username, setUsername] = useState<string>('')
-  const [activeFilter, setActiveFilter] = useState<string>('all')
+  const [tickets, setTickets] = useState<Ticket[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [selectedTicketId, setSelectedTicketId] = useState<number | null>(null);
+  const [username, setUsername] = useState<string>('Agent');
+  const [activeFilter, setActiveFilter] = useState<FilterType>('all');
+  const [viewMode, setViewMode] = useState<ViewMode>('tickets');
+  const [searchQuery, setSearchQuery] = useState('');
 
-  useEffect(() => { 
+  useEffect(() => {
     const user = localStorage.getItem('username') || 'Agent';
     setUsername(user);
     loadTickets();
-  }, [])
+  }, []);
 
-  async function loadTickets(filter?: string) {
-    setLoading(true)
+  async function loadTickets(filter?: FilterType) {
+    setLoading(true);
     try {
-      const token = localStorage.getItem('access_token')
-      if (!token) {
-        window.location.href = '/login.html';
-        return;
-      }
-      
-      // Build query params based on filter
-      let url = 'http://127.0.0.1:8000/tickets';
-      const params = new URLSearchParams();
-      
       const filterType = filter || activeFilter;
+      
+      let filters: any = {};
       
       switch (filterType) {
         case 'unassigned':
-          params.set('assignee', 'unassigned');
+          filters.assignee = 'unassigned';
           break;
         case 'my-tickets':
-          params.set('my_tickets', 'true');
+          filters.my_tickets = true;
           break;
         case 'open':
-          params.set('status', 'open');
-          break;
+        case 'in_progress':
         case 'pending':
-          params.set('status', 'pending');
-          break;
-        case 'solved':
-          params.set('status', 'solved');
-          break;
+        case 'resolved':
         case 'closed':
-          params.set('status', 'closed');
+          filters.status = filterType;
           break;
         case 'spam':
-          params.set('is_spam', 'true');
-          break;
-        case 'all':
-        default:
-          // No filters for "all tickets"
+          filters.is_spam = true;
           break;
       }
       
-      if (params.toString()) {
-        url += '?' + params.toString();
-      }
+      const data = await api.getTickets(filters);
+      setTickets(data.reverse());
       
-      const headers: Record<string,string> = { 'Authorization': 'Bearer ' + token }
-      const res = await fetch(url, { headers })
-      if (res.status === 401) {
-        // Token expired
-        localStorage.clear();
-        window.location.href = '/login.html';
-        return;
-      }
-      if (!res.ok) throw new Error('failed')
-      const data = await res.json()
-      setTickets(data.reverse())
       if (filter) setActiveFilter(filter);
-    } catch (e) {
-      console.error('Failed to load tickets', e)
+    } catch (error) {
+      console.error('Failed to load tickets:', error);
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
   }
 
@@ -96,68 +76,233 @@ export default function AgentDashboard() {
     window.location.href = '/login.html';
   }
 
+  function handleTicketClose() {
+    setSelectedTicketId(null);
+    loadTickets();
+  }
+
+  // Filter tickets by search query
+  const filteredTickets = searchQuery
+    ? tickets.filter(t => 
+        t.message.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        t.reporter.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (t.category && t.category.toLowerCase().includes(searchQuery.toLowerCase()))
+      )
+    : tickets;
+
   return (
-    <div className="agent-app">
-      <header className="site-header">
-        <div className="container header-inner">
-          <div className="brand">🎫 AI Helpdesk - Admin</div>
-          <div className="header-actions">
-            <div className="meta">Logged in as: <strong>{username}</strong></div>
-            <div className="auth-buttons">
-              <button className="btn secondary" onClick={handleLogout}>Logout</button>
-            </div>
+    <div className="agent-dashboard">
+      {/* Header */}
+      <header className="dashboard-header">
+        <div className="header-left">
+          <div className="brand-logo">
+            <span className="logo-icon">🎯</span>
+            <h1 className="dashboard-title">ResolveIQ</h1>
           </div>
+          <div className="header-subtitle">Intelligent Support Resolution</div>
+        </div>
+        <div className="header-right">
+          <span className="user-info">
+            <span className="user-avatar">{getUserInitials(username)}</span>
+            <span className="user-name">{username}</span>
+          </span>
+          <button onClick={handleLogout} className="btn btn-secondary">
+            Logout
+          </button>
         </div>
       </header>
 
-      <main className="container admin-dashboard">
-        <aside className="sidebar card">
-          <div className="sidebar-top">
-            <button className="btn" onClick={() => alert('Create ticket - demo')}>+ New ticket</button>
-          </div>
-          <nav className="nav">
-            <a className={`nav-item ${activeFilter === 'all' ? 'active' : ''}`} onClick={() => loadTickets('all')}>All tickets</a>
-            <a className={`nav-item ${activeFilter === 'unassigned' ? 'active' : ''}`} onClick={() => loadTickets('unassigned')}>Unassigned tickets</a>
-            <a className={`nav-item ${activeFilter === 'my-tickets' ? 'active' : ''}`} onClick={() => loadTickets('my-tickets')}>My open tickets</a>
-            <hr />
-            <a className={`nav-item ${activeFilter === 'open' ? 'active' : ''}`} onClick={() => loadTickets('open')}>Open</a>
-            <a className={`nav-item ${activeFilter === 'pending' ? 'active' : ''}`} onClick={() => loadTickets('pending')}>Pending</a>
-            <a className={`nav-item ${activeFilter === 'solved' ? 'active' : ''}`} onClick={() => loadTickets('solved')}>Solved</a>
-            <a className={`nav-item ${activeFilter === 'closed' ? 'active' : ''}`} onClick={() => loadTickets('closed')}>Closed</a>
-            <hr />
-            <a className={`nav-item ${activeFilter === 'spam' ? 'active' : ''}`} onClick={() => loadTickets('spam')}>Spam</a>
-          </nav>
-        </aside>
+      {/* Navigation Tabs */}
+      <nav className="dashboard-nav">
+        <button
+          className={`nav-tab ${viewMode === 'tickets' ? 'active' : ''}`}
+          onClick={() => setViewMode('tickets')}
+        >
+          📋 Tickets
+        </button>
+        <button
+          className={`nav-tab ${viewMode === 'analytics' ? 'active' : ''}`}
+          onClick={() => setViewMode('analytics')}
+        >
+          📊 Analytics
+        </button>
+      </nav>
 
-        <section className="tickets-panel">
-          <div className="tickets-header card">
-            <div className="tickets-title">All tickets</div>
-            <div className="tickets-actions">
-              <button className="btn secondary" onClick={() => loadTickets()}>Refresh</button>
-            </div>
-          </div>
-
-          <div className="tickets-card card">
-            <div id="tickets-table" className="tickets-table">
-              {loading && <div className="loading">Loading...</div>}
-              {!loading && tickets.length === 0 && <div className="loading">No tickets</div>}
-              {!loading && tickets.map(t => (
-                <div key={t.id} className="ticket-row">
-                  <div className="c avatar">{(t.reporter||'U').split(/[_\-\.\s]/).map(s=>s[0]||'').slice(0,2).join('').toUpperCase()}</div>
-                  <div className="c requester"><div className="name">{t.reporter}</div><div className="email small">{t.reporter}@example.com</div></div>
-                  <div className="c subject">{(t.message||'').split('\n')[0].slice(0,60)}</div>
-                  <div className="c assignee">{t.assignee || 'Unassigned'}</div>
-                  <div className="c status"><span className={`status-badge ${t.status||'open'}`}>{(t.status||'open').charAt(0).toUpperCase()+(t.status||'open').slice(1)}</span></div>
-                  <div className="c last small">{t.updated_at || t.created_at || 'just now'}</div>
-                  <div className="c actions"><button onClick={() => setSelected(t.id)} className="view btn secondary">Open</button></div>
+      {/* Main Content */}
+      <div className="dashboard-content">
+        {viewMode === 'analytics' ? (
+          <AnalyticsDashboard />
+        ) : (
+          <div className="tickets-view">
+            {/* Sidebar Filters */}
+            <aside className="filters-sidebar">
+              <div className="filter-section">
+                <h3>Filters</h3>
+                <div className="filter-list">
+                  <button
+                    className={`filter-item ${activeFilter === 'all' ? 'active' : ''}`}
+                    onClick={() => loadTickets('all')}
+                  >
+                    <span className="filter-icon">📂</span>
+                    <span className="filter-label">All Tickets</span>
+                  </button>
+                  
+                  <button
+                    className={`filter-item ${activeFilter === 'unassigned' ? 'active' : ''}`}
+                    onClick={() => loadTickets('unassigned')}
+                  >
+                    <span className="filter-icon">🆕</span>
+                    <span className="filter-label">Unassigned</span>
+                  </button>
+                  
+                  <button
+                    className={`filter-item ${activeFilter === 'my-tickets' ? 'active' : ''}`}
+                    onClick={() => loadTickets('my-tickets')}
+                  >
+                    <span className="filter-icon">👤</span>
+                    <span className="filter-label">My Tickets</span>
+                  </button>
                 </div>
-              ))}
-            </div>
-          </div>
-        </section>
-      </main>
+              </div>
 
-      {selected !== null && <TicketModal ticketId={selected} onClose={() => { setSelected(null); loadTickets(); }} />}
+              <div className="filter-section">
+                <h3>By Status</h3>
+                <div className="filter-list">
+                  {(['open', 'in_progress', 'pending', 'resolved', 'closed'] as FilterType[]).map(status => (
+                    <button
+                      key={status}
+                      className={`filter-item ${activeFilter === status ? 'active' : ''}`}
+                      onClick={() => loadTickets(status)}
+                    >
+                      <span className={`status-dot ${getStatusColor(status)}`}></span>
+                      <span className="filter-label">
+                        {status.replace('_', ' ').replace(/\b\w/g, c => c.toUpperCase())}
+                      </span>
+                    </button>
+                  ))}
+                  
+                  <button
+                    className={`filter-item ${activeFilter === 'spam' ? 'active' : ''}`}
+                    onClick={() => loadTickets('spam')}
+                  >
+                    <span className="filter-icon">🚫</span>
+                    <span className="filter-label">Spam</span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="filter-actions">
+                <button onClick={() => loadTickets()} className="btn btn-block">
+                  🔄 Refresh
+                </button>
+              </div>
+            </aside>
+
+            {/* Tickets Panel */}
+            <section className="tickets-panel">
+              {/* Tickets Header */}
+              <div className="tickets-header">
+                <div className="header-info">
+                  <h2>
+                    {activeFilter === 'all' && 'All Tickets'}
+                    {activeFilter === 'unassigned' && 'Unassigned Tickets'}
+                    {activeFilter === 'my-tickets' && 'My Tickets'}
+                    {!['all', 'unassigned', 'my-tickets'].includes(activeFilter) && 
+                      activeFilter.replace('_', ' ').replace(/\b\w/g, c => c.toUpperCase())
+                    }
+                  </h2>
+                  <span className="ticket-count">{filteredTickets.length} tickets</span>
+                </div>
+                
+                <div className="header-actions">
+                  <input
+                    type="text"
+                    placeholder="Search tickets..."
+                    className="search-input"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              {/* Tickets List */}
+              <div className="tickets-list">
+                {loading ? (
+                  <div className="tickets-loading">
+                    <div className="spinner"></div>
+                    <p>Loading tickets...</p>
+                  </div>
+                ) : filteredTickets.length === 0 ? (
+                  <div className="tickets-empty">
+                    <div className="empty-icon">📭</div>
+                    <p>No tickets found</p>
+                  </div>
+                ) : (
+                  filteredTickets.map(ticket => (
+                    <div 
+                      key={ticket.id} 
+                      className="ticket-card"
+                      onClick={() => setSelectedTicketId(ticket.id)}
+                    >
+                      <div className="ticket-header">
+                        <div className="ticket-id">#{ticket.id}</div>
+                        <div className="ticket-badges">
+                          <span className={`status-badge ${getStatusColor(ticket.status)}`}>
+                            {ticket.status.replace('_', ' ')}
+                          </span>
+                          {ticket.severity && (
+                            <span className={`severity-badge ${getSeverityColor(ticket.severity)}`}>
+                              {ticket.severity}
+                            </span>
+                          )}
+                          {ticket.priority_score && ticket.priority_score > 75 && (
+                            <span className="priority-badge">🔥 High Priority</span>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="ticket-content">
+                        <div className="ticket-reporter">
+                          <span className="reporter-avatar">{getUserInitials(ticket.reporter)}</span>
+                          <span className="reporter-name">{ticket.reporter}</span>
+                        </div>
+
+                        <div className="ticket-message">
+                          {getCategoryIcon(ticket.category)} {truncate(ticket.message, 120)}
+                        </div>
+
+                        <div className="ticket-meta">
+                          {ticket.category && (
+                            <span className="meta-item">
+                              <span className="meta-label">Category:</span> {ticket.category}
+                            </span>
+                          )}
+                          {ticket.assignee && (
+                            <span className="meta-item">
+                              <span className="meta-label">Assigned:</span> {ticket.assignee}
+                            </span>
+                          )}
+                          <span className="meta-item meta-time">
+                            {formatRelativeTime(ticket.created_at)}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </section>
+          </div>
+        )}
+      </div>
+
+      {/* Ticket Modal */}
+      {selectedTicketId !== null && (
+        <TicketModal 
+          ticketId={selectedTicketId} 
+          onClose={handleTicketClose}
+        />
+      )}
     </div>
-  )
+  );
 }

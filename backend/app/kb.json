@@ -2,19 +2,73 @@
   {
     "id": "kb_1",
     "title": "Password Reset",
-    "content": "To reset your password, go to the Self Service Portal -> Reset Password. If you cannot access the portal, choose 'Forgot Password' on the login screen. If MFA is enabled follow the prompts to verify identity.",
-    "tags": ["password", "auth", "mfa"]
+    "content": "To reset your password, go to the Self Service Portal and click on 'Reset Password'. If you cannot access the portal, use the 'Forgot Password' option on the login screen. For accounts with Multi-Factor Authentication (MFA) enabled, follow the prompts to verify your identity via your registered mobile device or email. If you're still having trouble, contact IT support.",
+    "tags": ["password", "auth", "mfa", "login", "account"]
   },
   {
     "id": "kb_2",
     "title": "VPN Access",
-    "content": "To request VPN access, open the VPN request form and provide your justification and manager approval. For immediate troubleshooting: ensure the VPN client is up-to-date and reboot your machine.",
-    "tags": ["vpn", "network"]
+    "content": "To request VPN access, open the VPN request form in the Self Service Portal and provide your justification along with manager approval. For immediate VPN troubleshooting: 1) Ensure the VPN client is up-to-date, 2) Check your internet connection, 3) Restart the VPN client, 4) Reboot your machine. If the issue persists, verify your credentials are correct and your account is not locked.",
+    "tags": ["vpn", "network", "remote", "access"]
   },
   {
     "id": "kb_3",
     "title": "Email Not Syncing",
-    "content": "If email is not syncing, check your network, ensure credentials are correct, and remove & re-add the email account. If issues persist, provide logs and reach out to the mail team.",
-    "tags": ["email", "exchange"]
+    "content": "If your email is not syncing: 1) Check your network connection, 2) Verify your credentials are correct, 3) Remove and re-add the email account in your email client, 4) Clear the email cache, 5) Ensure you're not over your mailbox quota. If issues persist after these steps, collect error logs and contact the mail support team.",
+    "tags": ["email", "exchange", "outlook", "sync"]
+  },
+  {
+    "id": "kb_4",
+    "title": "WiFi Connection Issues",
+    "content": "To troubleshoot WiFi issues: 1) Toggle WiFi off and on, 2) Forget the network and reconnect, 3) Restart your device, 4) Check if other devices can connect (to determine if it's device-specific or network-wide), 5) Move closer to the access point, 6) Check for WiFi driver updates. If you're getting 'authentication failed', verify you're using the correct password.",
+    "tags": ["wifi", "network", "wireless", "connectivity"]
+  },
+  {
+    "id": "kb_5",
+    "title": "Printer Not Working",
+    "content": "For printer issues: 1) Check printer power and cable connections, 2) Verify printer is online and not showing errors on its display, 3) Clear the print queue, 4) Restart the print spooler service, 5) Remove and re-add the printer in your system settings, 6) Update printer drivers. For network printers, ensure you're on the correct network and the printer is reachable.",
+    "tags": ["printer", "hardware", "print", "peripheral"]
+  },
+  {
+    "id": "kb_6",
+    "title": "Software Installation Request",
+    "content": "To request software installation: 1) Submit a ticket through the Self Service Portal with the software name and version, 2) Include business justification, 3) Provide manager approval if required, 4) Specify any license key if you have one. Approved requests are typically processed within 1-2 business days. For urgent requests, mark the ticket as high priority with justification.",
+    "tags": ["software", "application", "install", "request"]
+  },
+  {
+    "id": "kb_7",
+    "title": "Slow Computer Performance",
+    "content": "To improve computer performance: 1) Close unnecessary applications and browser tabs, 2) Check Task Manager for high CPU/memory usage, 3) Restart your computer, 4) Run disk cleanup to free up space, 5) Disable startup programs you don't need, 6) Scan for malware using company antivirus. If your disk is over 90% full, delete old files or request storage expansion.",
+    "tags": ["performance", "slow", "computer", "hardware", "troubleshooting"]
+  },
+  {
+    "id": "kb_8",
+    "title": "Account Locked",
+    "content": "If your account is locked: 1) Wait 30 minutes for automatic unlock, 2) Use the Self Service Portal to unlock your account, 3) Ensure you're using the correct password, 4) Check if MFA is configured correctly. If you cannot unlock your account through self-service, contact the IT helpdesk immediately with your employee ID.",
+    "tags": ["account", "locked", "login", "auth", "access"]
+  },
+  {
+    "id": "kb_9",
+    "title": "Access to Shared Drive",
+    "content": "To request access to a shared network drive: 1) Submit an access request ticket with the drive path and required permissions (read/write), 2) Include your manager's approval, 3) Specify the business reason for access. Access requests are typically processed within 4 hours during business hours. For existing access issues, verify you're on the corporate network (not guest WiFi).",
+    "tags": ["network", "share", "drive", "access", "permissions"]
+  },
+  {
+    "id": "kb_10",
+    "title": "Laptop Not Charging",
+    "content": "For laptop charging issues: 1) Check power adapter connections at both ends, 2) Try a different power outlet, 3) Clean the charging port, 4) Check for LED indicators on the adapter, 5) Try a different charger if available. If the battery icon shows 'plugged in, not charging', calibrate the battery by fully charging and discharging. If issues persist, the battery or adapter may need replacement.",
+    "tags": ["laptop", "hardware", "battery", "charger", "power"]
+  },
+  {
+    "id": "kb_11",
+    "title": "Blue Screen Errors (BSOD)",
+    "content": "For Blue Screen of Death (BSOD) errors: 1) Note the error code displayed, 2) Restart your computer, 3) Check for Windows updates, 4) Update device drivers, especially graphics and network drivers, 5) Run memory diagnostic tool, 6) Check disk for errors. If BSODs occur frequently, document the error codes and contact IT support for hardware diagnosis.",
+    "tags": ["bsod", "crash", "error", "hardware", "windows"]
+  },
+  {
+    "id": "kb_12",
+    "title": "Microsoft Teams Issues",
+    "content": "For Microsoft Teams problems: 1) Check your internet connection, 2) Restart Teams application, 3) Clear Teams cache (Settings > Clear cache), 4) Update Teams to latest version, 5) Check audio/video device settings, 6) Sign out and sign back in. For meeting issues, verify your camera and microphone are not being used by other applications.",
+    "tags": ["teams", "software", "collaboration", "meeting", "video"]
   }
 ]
